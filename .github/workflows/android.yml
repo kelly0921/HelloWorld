@@ -1,0 +1,33 @@
+name: Original Android toolchain
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install original SDK components using existing runner licenses
+        shell: bash
+        run: |
+          test -d "$ANDROID_HOME/licenses"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-32" "build-tools;30.0.3" </dev/null
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "11"
+      - name: Build debug APK, unit tests and lint
+        run: python3 scripts/agent-check.py
